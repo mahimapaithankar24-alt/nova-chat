@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: nova-chat
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:novachat}
+    username: ${DB_USERNAME:novachat}
+    password: ${DB_PASSWORD:novachat_dev}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  ai:
+    # Google Gemini (free tier) through its OpenAI-compatible API, using the Spring AI OpenAI starter.
+    openai:
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
+      api-key: ${GEMINI_API_KEY:gemini-placeholder}
+      chat:
+        completions-path: /v1beta/openai/chat/completions
+        options:
+          # "gemini-flash-latest" always points at Google's newest Flash model.
+          model: ${GEMINI_CHAT_MODEL:gemini-flash-latest}
+          temperature: 0.6
+          max-tokens: 8192
+      embedding:
+        embeddings-path: /v1beta/openai/embeddings
+        options:
+          model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    vectorstore:
+      pgvector:
+        index-type: NONE        # HNSW is capped at 2000 dims; exact search is fine at this scale
+        distance-type: COSINE_DISTANCE
+        dimensions: 3072        # gemini-embedding-001 output size
+        initialize-schema: true
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+
+  mvc:
+    async:
+      request-timeout: 120s
+
+app:
+  jwt:
+    # Must be at least 64 characters. Always override JWT_SECRET outside local development.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me-dev-only-secret}
+    access-token-ttl-ms: 900000        # 15 minutes
+    refresh-token-ttl-ms: 604800000    # 7 days
+  rate-limit:
+    messages-per-minute: ${RATE_LIMIT_PER_MINUTE:20}
+  chat:
+    history-window: 20                 # past messages sent to the model each turn
+    rag-top-k: 4
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.novachat: INFO

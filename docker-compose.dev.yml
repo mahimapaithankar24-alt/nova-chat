@@ -1,0 +1,21 @@
+# Just the database, for running the backend and frontend locally.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: novachat-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: novachat
+      POSTGRES_USER: novachat
+      POSTGRES_PASSWORD: novachat_dev
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U novachat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata_dev:
