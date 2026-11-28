@@ -16,9 +16,9 @@ COPY --from=frontend /app/dist ./src/main/resources/static
 RUN mvn -q -B package -DskipTests
 
 # 3. Run
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre
 WORKDIR /app
-RUN addgroup -S app && adduser -S app -G app
+RUN groupadd --system app && useradd --system --gid app --no-create-home app
 USER app
 COPY --from=backend /app/target/nova-chat-*.jar app.jar
 EXPOSE 8080
